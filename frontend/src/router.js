@@ -10,6 +10,7 @@ const routes = [
   { path: '/safety', component: () => import('./views/Safety.vue'), title: '安全放行审批' },
   { path: '/warehouse', component: () => import('./views/Warehouse.vue'), title: '仓库拣货与核对' },
   { path: '/downstream', component: () => import('./views/Downstream.vue'), title: '下游签收端' },
+  { path: '/station', component: () => import('./views/Station.vue'), title: '储能站告警处置与复电' },
   { path: '/scenario', component: () => import('./views/Scenario.vue'), title: 'L-7 策略对比场景' },
   { path: '/audit', component: () => import('./views/Audit.vue'), title: '全链路审计日志' },
 ]

@@ -8,6 +8,10 @@ class Role(str, enum.Enum):
     warehouse = "warehouse"        # 仓库
     downstream = "downstream"      # 下游买家（签收端）
     admin = "admin"                # 中心管理员（整批隔离等）
+    station_ops = "station_ops"    # 储能站运行值班（记录告警、拓扑、执行切换）
+    manufacturer = "manufacturer"  # 电池厂家（复核模组）
+    installer = "installer"        # 安装人员（隔离、更换、复测）
+    owner = "owner"                # 业主（确认供电方案）
 
 
 class PackStatus(str, enum.Enum):
@@ -93,3 +97,92 @@ class TransportEventType(str, enum.Enum):
     collision = "collision"   # 碰撞
     water = "water"           # 浸水
     thermal = "thermal"       # 热事件
+
+
+# ---------- 储能站温升告警处置与客户复电 ----------
+
+class StationIncidentStatus(str, enum.Enum):
+    alarming = "alarming"              # 已记录告警与支路拓扑
+    reviewing = "reviewing"            # 厂家复核中
+    isolating = "isolating"            # 隔离异常支路
+    replacing = "replacing"            # 更换模组中
+    retesting = "retesting"            # 更换后复测
+    awaiting_owner = "awaiting_owner"  # 待业主确认供电方案
+    restored = "restored"              # 已恢复供电
+    closed = "closed"                  # 事件闭环
+
+
+class BranchKind(str, enum.Enum):
+    battery = "battery"  # 直流电池支路
+    genset = "genset"    # 备用柴油机组
+
+
+class BranchStatus(str, enum.Enum):
+    connected = "connected"  # 在线带载
+    isolated = "isolated"    # 已断开隔离
+    standby = "standby"      # 备用待启
+    online = "online"        # 已启动带载
+
+
+class SupplyPlanCode(str, enum.Enum):
+    single_branch = "single_branch"  # 方案 A：隔离 R1、切除 6kW 辅助负荷，R2 带关键负荷
+    genset = "genset"                # 方案 B：停开两条电池支路，切至 60kW 备用机组
+
+
+class ReadingStage(str, enum.Enum):
+    initial = "initial"                # 处置前计量
+    post_shedding = "post_shedding"    # 切除辅助负荷后的计量（合闸前必须确认）
+    after_transfer = "after_transfer"  # 切换至机组后的计量
+    after_repair = "after_repair"      # 更换复测完成、支路重新投入后的计量
+
+
+class SwitchAction(str, enum.Enum):
+    open_branch = "open_branch"              # 断开支路（隔离）
+    close_branch = "close_branch"            # 合闸支路（必须凭合格计量读数）
+    shed_auxiliary = "shed_auxiliary"         # 切除可延后恢复的辅助负荷
+    start_genset = "start_genset"            # 启动备用机组
+    transfer_to_genset = "transfer_to_genset"  # 停开电池支路并切至机组
+    restore_auxiliary = "restore_auxiliary"   # 恢复辅助负荷
+
+
+class SwitchStatus(str, enum.Enum):
+    planned = "planned"
+    executed = "executed"
+
+
+class ReviewResult(str, enum.Enum):
+    pending = "pending"
+    sensor_fault = "sensor_fault"      # 传感器故障（非模组本体异常）
+    module_anomaly = "module_anomaly"  # 确认模组异常
+
+
+class RecallCandidateStatus(str, enum.Enum):
+    none = "none"
+    active = "active"
+    withdrawn = "withdrawn"
+
+
+class TemporarySupplyReason(str, enum.Enum):
+    replacement_late = "replacement_late"  # 替换件迟到
+    module_anomaly = "module_anomaly"      # 模组异常待换
+    other = "other"
+
+
+class PermitStatus(str, enum.Enum):
+    issued = "issued"      # 已签发，可用于本次切换
+    closed = "closed"      # 切换完成，许可关闭
+    revoked = "revoked"    # 撤回，禁止继续操作
+
+
+class InventoryStatus(str, enum.Enum):
+    available = "available"  # 同批备件，可领用
+    frozen = "frozen"        # 同批未装件被冻结，不得领用
+    installed = "installed"  # 已安装于站点（即告警模组）
+    removed = "removed"      # 已拆下（拆下件仍指回原槽位）
+    late = "late"            # 替换件迟到
+
+
+class RetestResult(str, enum.Enum):
+    pending = "pending"
+    pass_ = "pass"
+    fail = "fail"

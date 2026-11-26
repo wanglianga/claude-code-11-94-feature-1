@@ -32,3 +32,35 @@ export function tagClass(status) {
   if (['outbound', 'shipped', 'recalled', 'returned', 'closed'].includes(status)) return 'gray'
   return ''
 }
+
+// 储能站温升告警处置
+export const INCIDENT_STATUS = {
+  alarming: '已记录告警/拓扑',
+  reviewing: '厂家复核中',
+  isolating: '隔离异常支路',
+  replacing: '更换模组中',
+  retesting: '更换后复测',
+  awaiting_owner: '待业主确认',
+  restored: '已恢复供电',
+  closed: '已闭环',
+}
+export const BRANCH_STATUS = {
+  connected: '在线带载', isolated: '已断开隔离', standby: '备用待启', online: '已启动带载',
+}
+export const BRANCH_KIND = { battery: '直流电池支路', genset: '备用柴油机组' }
+export const REVIEW_RESULT = {
+  pending: '待复核', sensor_fault: '传感器故障', module_anomaly: '确认模组异常',
+}
+export const RECALL_CANDIDATE = { none: '无', active: '召回候选保留', withdrawn: '召回候选已撤回' }
+export const READING_STAGE = {
+  initial: '处置前', post_shedding: '切除辅助后', after_transfer: '切至机组后', after_repair: '复投后',
+}
+export const SWITCH_ACTION = {
+  open_branch: '断开支路', close_branch: '合闸支路', shed_auxiliary: '切除辅助负荷',
+  start_genset: '启动机组', transfer_to_genset: '切至机组', restore_auxiliary: '恢复辅助负荷',
+}
+export const PERMIT_STATUS = { issued: '已签发', closed: '已关闭', revoked: '已撤回' }
+export const INVENTORY_STATUS = {
+  available: '同批可用', frozen: '同批冻结', installed: '已安装', removed: '已拆下', late: '替换件迟到',
+}
+export const PLAN_CODE = { single_branch: '方案A 单支路(R2)', genset: '方案B 备用机组' }

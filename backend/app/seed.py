@@ -19,7 +19,63 @@ SEED_USERS = [
     ("u_warehouse", "孙仓储", "warehouse", "仓储班"),
     ("u_downstream", "周买家", "downstream", "华东储能公司"),
     ("u_admin", "管理员", "admin", "中心管理组"),
+    # 储能站温升告警处置与客户复电
+    ("u_station", "钱值班", "station_ops", "储能站运行班"),
+    ("u_manufacturer", "吴厂家", "manufacturer", "电芯厂质量部"),
+    ("u_installer", "郑安装", "installer", "现场安装队"),
+    ("u_owner", "冯业主", "owner", "医院后勤处"),
 ]
+
+# 站点默认参数（题目给定）：总负荷 46kW = 关键 40kW + 辅助 6kW；余量 20%
+STATION_SITE = {
+    "site_no": "S1", "name": "医院侧储能站 S1",
+    "critical_load_kw": 40.0, "auxiliary_load_kw": 6.0,
+    "headroom_ratio": 0.20, "critical_tolerance_min": 15,
+}
+STATION_BRANCHES = [
+    # code, kind, rated_kw, headroom, status, start_delay_min
+    ("R1", "battery", 50.0, 0.20, "connected", 0),
+    ("R2", "battery", 50.0, 0.20, "connected", 0),
+    ("G1", "genset", 60.0, 0.20, "standby", 12),
+]
+STATION_INVENTORY = [
+    # item_serial, batch_no, status, slot
+    ("M-R1-07", "B-M-2026-01", "installed", "R1-S07"),  # 告警模组
+    ("M-SP-01", "B-M-2026-01", "available", None),      # 同批备件（异常时会被冻结）
+    ("M-SP-02", "B-M-2026-01", "available", None),      # 同批备件
+    ("M-SP-03", "B-M-2026-01", "available", None),      # 同批备件
+    ("M-XB-01", "B-M-2026-02", "available", None),      # 跨批替换件（迟到后可安装）
+]
+
+
+def _seed_station(db: Session) -> None:
+    """站点、支路与同批库存（幂等，重复启动不重复建）。"""
+    site = db.scalar(select(models.StationSite).where(
+        models.StationSite.site_no == STATION_SITE["site_no"]))
+    if not site:
+        site = models.StationSite(**STATION_SITE)
+        db.add(site)
+        db.flush()
+    for code, kind, rated, headroom, status, delay in STATION_BRANCHES:
+        b = db.scalar(select(models.StationBranch).where(
+            models.StationBranch.site_id == site.id,
+            models.StationBranch.code == code))
+        if not b:
+            db.add(models.StationBranch(
+                site_id=site.id, code=code, kind=kind, rated_kw=rated,
+                headroom_ratio=headroom, status=status, start_delay_min=delay,
+            ))
+    db.flush()
+    for serial, batch_no, status, slot in STATION_INVENTORY:
+        item = db.scalar(select(models.StationInventoryItem).where(
+            models.StationInventoryItem.item_serial == serial))
+        if not item:
+            db.add(models.StationInventoryItem(
+                item_serial=serial, batch_no=batch_no, site_id=site.id,
+                status=status, slot_code=slot,
+            ))
+    db.flush()
+
 
 
 def seed(db: Session) -> dict:
@@ -50,9 +106,12 @@ def seed(db: Session) -> dict:
     db.flush()
 
     if db.scalar(select(models.Batch).where(models.Batch.batch_no == "L-7")):
+        _seed_station(db)
         db.commit()
         created["batch"] = "L-7 已存在，跳过场景播种"
         return created
+
+    _seed_station(db)
 
     receiver = user_map["u_receiver"]
     common = dict(batch_no="L-7", oem="远景车企", source_vehicle="车辆 VIN-L7-2026",
@@ -83,6 +142,7 @@ def seed(db: Session) -> dict:
         )
         db.add(rec)
         pack.status = PackStatus.pending_approval.value
+    _seed_station(db)
     db.commit()
 
     created["batch"] = "L-7"

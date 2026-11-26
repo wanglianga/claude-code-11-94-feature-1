@@ -152,3 +152,126 @@ class WeighIn(BaseModel):
 class CloseBatchIn(BaseModel):
     batch_no: str
     explanation: str | None = None
+
+
+# ---------- station incident / restoration ----------
+class IncidentOpenIn(BaseModel):
+    site_no: str = Field(default="S1", description="站点编号，默认 S1")
+    branch_code: str = Field(default="R1", description="告警所在支路")
+    module_serial: str = Field(default="M-R1-07", description="告警模组序列号")
+    slot_code: str = Field(default="R1-S07", description="模组原槽位")
+    alarm_kelvin: float | None = Field(default=78.5, description="温升读数 K")
+    alarm_source: str = Field(default="BMS-ALM-2026-001", description="告警来源/工单号")
+    topology_note: str = Field(
+        default="R1、R2 为两条可分别断开的直流支路；G1 为 60kW 备用柴油机组",
+        description="支路拓扑记录",
+    )
+
+
+class PlanCompareIn(BaseModel):
+    incident_id: int | None = None
+    incident_no: str | None = None
+
+
+class PlanSelectIn(BaseModel):
+    incident_id: int | None = None
+    incident_no: str | None = None
+    plan_code: str = Field(description="single_branch|genset")
+    interruption_min: int | None = Field(default=None, description="方案切换中断分钟")
+    note: str = ""
+
+
+class ReadingIn(BaseModel):
+    incident_id: int | None = None
+    incident_no: str | None = None
+    stage: str = Field(description="initial|post_shedding|after_transfer|after_repair")
+    total_load_kw: float
+    critical_load_kw: float = 40.0
+    auxiliary_load_kw: float = 0.0
+    auxiliary_shed: bool = False
+    confirmed: bool = False
+    note: str = ""
+
+
+class PermitIn(BaseModel):
+    incident_id: int | None = None
+    incident_no: str | None = None
+    permit_no: str = Field(default="", description="留空自动编号")
+    scope: str = Field(description="isolate_R1 / shed_aux / transfer_genset / restore_R1")
+    note: str = ""
+
+
+class PermitRevokeIn(BaseModel):
+    permit_id: int
+    reason: str = ""
+
+
+class NotificationIn(BaseModel):
+    incident_id: int | None = None
+    incident_no: str | None = None
+    target: str = Field(description="通知对象，如业主/医院通信值班/调度")
+    channel: str = "phone"
+    message: str
+
+
+class SwitchExecuteIn(BaseModel):
+    incident_id: int | None = None
+    incident_no: str | None = None
+    action: str = Field(description="open_branch|close_branch|shed_auxiliary|start_genset|transfer_to_genset|restore_auxiliary")
+    branch_code: str | None = None
+    permit_no: str = Field(description="关联许可编号")
+    reading_stage: str = Field(default="initial", description="关联的负荷读数阶段")
+    responsible: str = Field(description="操作责任人账号")
+    notification_id: int | None = Field(default=None, description="关联的已发通知")
+    note: str = ""
+
+
+class ReviewIn(BaseModel):
+    incident_id: int | None = None
+    incident_no: str | None = None
+    result: str = Field(description="sensor_fault|module_anomaly")
+    note: str = ""
+
+
+class IsolateIn(BaseModel):
+    incident_id: int | None = None
+    incident_no: str | None = None
+    action: str = Field(default="open_branch", description="open_branch 或 close_branch")
+    permit_no: str = Field(description="关联许可编号")
+    reading_stage: str = Field(default="initial")
+    responsible: str = Field(description="操作责任人账号")
+    notification_id: int | None = None
+    note: str = ""
+
+
+class ReplacementIn(BaseModel):
+    incident_id: int | None = None
+    incident_no: str | None = None
+    new_serial: str | None = None
+    late: bool = False
+    temporary_supply_reason: str = Field(default="replacement_late")
+    temporary_supply_responsible: str | None = None
+    note: str = ""
+
+
+class RetestIn(BaseModel):
+    incident_id: int | None = None
+    incident_no: str | None = None
+    insulation_pass: bool = True
+    thermal_stable: bool = True
+    note: str = ""
+
+
+class OwnerConfirmIn(BaseModel):
+    incident_id: int | None = None
+    incident_no: str | None = None
+    plan_code: str
+    signer: str
+    note: str = ""
+
+
+class RestoreIn(BaseModel):
+    incident_id: int | None = None
+    incident_no: str | None = None
+    responsible: str = Field(description="复电操作责任人账号")
+    note: str = ""
